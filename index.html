@@ -381,11 +381,26 @@
             
             // 新しい土管の生成 (約1.5秒ごと)
             if(frames % 100 == 0) {
-                // 隙間が画面外や地面に埋まらないよう、y位置のランダム範囲を修正 (-350 〜 -150)
+                // 隙間が画面外や地面に埋まらないよう、y位置のランダム範囲を設定
+                let baseY = Math.random() * 200 - 350;
+                
+                // 動く土管のフラグとパラメータ（スコアに応じて確率変動）
+                let isMoving = false;
+                if (score.value >= 20) {
+                    isMoving = Math.random() < 0.6; // スコア20以上で60%の確率で動く
+                } else if (score.value >= 10) {
+                    isMoving = Math.random() < 0.3; // スコア10以上で30%の確率で動く
+                }
+
                 this.position.push({
                     x: canvas.width,
-                    y: Math.random() * 200 - 350,
-                    passed: false
+                    y: baseY,
+                    baseY: baseY,
+                    passed: false,
+                    isMoving: isMoving,
+                    moveOffset: Math.random() * Math.PI * 2, // サイン波の初期位相（ズレ）
+                    moveSpeed: 0.02 + Math.random() * 0.03,  // 揺れる速度
+                    moveRange: 30 + Math.random() * 40       // 揺れる幅 (ピクセル)
                 });
             }
             
@@ -394,6 +409,14 @@
                 
                 // 左へ移動
                 p.x -= this.dx;
+
+                // 動く土管の場合はY座標を更新（サイン波で滑らかに上下）
+                if (p.isMoving) {
+                    p.y = p.baseY + Math.sin(frames * p.moveSpeed + p.moveOffset) * p.moveRange;
+                    // 地面に埋まりすぎたり画面外に出すぎたりしないよう制限
+                    if (p.y > -100) p.y = -100;
+                    if (p.y < -380) p.y = -380;
+                }
                 
                 // 当たり判定 (AABB)
                 let bottomPipeYPos = p.y + this.h + this.gap;
